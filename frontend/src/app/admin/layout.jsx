@@ -1,0 +1,70 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+export default function AdminLayout({ children }) {
+  const router = useRouter();
+  const [user, setUser] = useState(null);
+  const [activeTab, setActiveTab] = useState("analytics");
+
+  useEffect(() => {
+    const stored = localStorage.getItem("user");
+    const token = localStorage.getItem("token");
+    if (!stored || !token) { router.push("/login"); return; }
+    const parsed = JSON.parse(stored);
+    if (parsed.role !== "admin") { router.push("/login"); return; }
+    setUser(parsed);
+  }, [router]);
+
+  const logout = () => {
+    localStorage.clear();
+    router.push("/login");
+  };
+
+  const navItems = [
+    { id: "analytics", label: "📊 Analytics", href: "/admin" },
+    { id: "hospitals", label: "🏥 Hospitals", href: "/admin/hospitals" },
+    { id: "doctors", label: "👨‍⚕️ Doctors", href: "/admin/doctors" },
+    { id: "blogs", label: "📝 Blogs", href: "/admin/blogs" },
+    { id: "users", label: "👥 Users", href: "/admin/users" },
+  ];
+
+  if (!user) return null;
+
+  return (
+    <div className="admin-shell">
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <span>🏥</span>
+          <span>Admin Panel</span>
+        </div>
+        <nav className="sidebar-nav">
+          {navItems.map((item) => (
+            <a key={item.id} href={item.href} className={`nav-item ${activeTab === item.id ? "active" : ""}`}
+              onClick={() => setActiveTab(item.id)}>
+              {item.label}
+            </a>
+          ))}
+        </nav>
+        <div className="sidebar-footer">
+          <p className="user-info">{user.name}</p>
+          <button onClick={logout} className="logout-btn">🚪 Logout</button>
+        </div>
+      </aside>
+      <main className="admin-main">{children}</main>
+      <style jsx>{`
+        .admin-shell { display: flex; min-height: 100vh; font-family: 'Inter', sans-serif; background: #0f172a; }
+        .sidebar { width: 240px; background: #1e293b; border-right: 1px solid rgba(255,255,255,0.05); display: flex; flex-direction: column; padding: 1.5rem 0; flex-shrink: 0; }
+        .sidebar-brand { display: flex; align-items: center; gap: 0.75rem; padding: 0 1.5rem 1.5rem; color: #fff; font-size: 1rem; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.05); margin-bottom: 1rem; }
+        .sidebar-nav { display: flex; flex-direction: column; gap: 0.25rem; padding: 0 0.75rem; flex: 1; }
+        .nav-item { padding: 0.7rem 1rem; border-radius: 10px; color: #94a3b8; text-decoration: none; font-size: 0.9rem; transition: all 0.2s; }
+        .nav-item:hover, .nav-item.active { background: rgba(59,130,246,0.15); color: #60a5fa; }
+        .sidebar-footer { padding: 1rem 1.5rem; border-top: 1px solid rgba(255,255,255,0.05); }
+        .user-info { color: #64748b; font-size: 0.8rem; margin-bottom: 0.5rem; }
+        .logout-btn { background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.2); border-radius: 8px; padding: 0.5rem 1rem; cursor: pointer; font-size: 0.85rem; width: 100%; transition: all 0.2s; }
+        .logout-btn:hover { background: rgba(239,68,68,0.2); }
+        .admin-main { flex: 1; padding: 2rem; overflow-y: auto; }
+      `}</style>
+    </div>
+  );
+}
