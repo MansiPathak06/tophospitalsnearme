@@ -1,0 +1,156 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  staff
+}
+
+model User {
+  id         Int       @id @default(autoincrement())
+  name       String
+  email      String    @unique
+  password   String
+  role       Role      @default(staff)
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  blogs      Blog[]
+  reviews    Review[]
+  favourites Favourite[]
+  hospitals  Hospital[]  @relation("CreatedBy")
+
+  @@map("users")
+}
+
+model Hospital {
+  id           Int      @id @default(autoincrement())
+  name         String
+  address      String
+  city         String
+  latitude     Float?
+  longitude    Float?
+  rating       Float    @default(0)
+  openingTime  String   @map("opening_time")
+  closingTime  String   @map("closing_time")
+  description  String?
+  heroImage    String?  @map("hero_image")
+  verified     Boolean  @default(false)
+  tags         String[] // e.g. ["Best for Heart", "Top Rated"]
+  insuranceAccepted String[] @map("insurance_accepted") // e.g. ["Ayushman Bharat", "Private Insurance"]
+  phone        String?
+  website      String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  createdById  Int?     @map("created_by")
+  createdBy    User?    @relation("CreatedBy", fields: [createdById], references: [id])
+
+  specialities HospitalSpeciality[]
+  doctors      Doctor[]
+  reviews      Review[]
+  favourites   Favourite[]
+  gallery      HospitalGallery[]
+
+  @@index([city])
+  @@index([rating])
+  @@map("hospitals")
+}
+
+model Speciality {
+  id        Int                  @id @default(autoincrement())
+  name      String               @unique
+  hospitals HospitalSpeciality[]
+
+  @@map("specialities")
+}
+
+model HospitalSpeciality {
+  hospitalId  Int        @map("hospital_id")
+  specialityId Int       @map("speciality_id")
+
+  hospital    Hospital   @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  speciality  Speciality @relation(fields: [specialityId], references: [id], onDelete: Cascade)
+
+  @@id([hospitalId, specialityId])
+  @@map("hospital_specialities")
+}
+
+model Doctor {
+  id              Int      @id @default(autoincrement())
+  name            String
+  specialization  String
+  qualification   String
+  experience      Int      // years
+  rating          Float    @default(0)
+  consultationFee Float    @map("consultation_fee")
+  availability    String   // e.g. "Mon-Fri 9AM-5PM"
+  photo           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  hospitalId Int      @map("hospital_id")
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@index([hospitalId])
+  @@map("doctors")
+}
+
+model Blog {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String
+  imageUrl  String?  @map("image_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  authorId  Int      @map("author_id")
+  author    User     @relation(fields: [authorId], references: [id])
+
+  @@map("blogs")
+}
+
+model Review {
+  id         Int      @id @default(autoincrement())
+  rating     Int      // 1-5
+  comment    String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  userId     Int      @map("user_id")
+  user       User     @relation(fields: [userId], references: [id])
+  hospitalId Int      @map("hospital_id")
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@index([hospitalId])
+  @@map("reviews")
+}
+
+model Favourite {
+  id         Int      @id @default(autoincrement())
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  userId     Int      @map("user_id")
+  user       User     @relation(fields: [userId], references: [id])
+  hospitalId Int      @map("hospital_id")
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, hospitalId])
+  @@map("favourites")
+}
+
+model HospitalGallery {
+  id         Int      @id @default(autoincrement())
+  imageUrl   String   @map("image_url")
+  caption    String?
+  hospitalId Int      @map("hospital_id")
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@map("hospital_gallery")
+}
